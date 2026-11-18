@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PolyMorph 🧬
 
 **Multi-Format Content Transformation Pipeline** — a free, local-first AI Foundations coursework prototype.
@@ -112,3 +113,8 @@ PolyMorph/
 ├── requirements.txt
 └── README.md
 ```
+=======
+# PolyMorph
+Multi-format-Content-Pipeline
+An AI tool that takes one document and automatically turns it into multiple versions of that document for different purposes, while checking that the AI hasn't changed, fabricated, or distorted the facts.  Problem solved: people often have the same information but need to communicate it differently to different audiences.
+>>>>>>> 05ffa4573ccaedab308b543dbaac4bbe4285609d

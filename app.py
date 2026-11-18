@@ -148,7 +148,7 @@ with pages[1]:
    textcol=st.selectbox("Source text column",df.columns.tolist(),index=(df.columns.tolist().index("text") if "text" in df.columns else 0))
    idcol=st.selectbox("Document ID column (optional)",["(row number)"]+df.columns.tolist())
    batchformats=st.multiselect("Batch formats",list(FORMATS),default=["Executive Summary","Briefing Note"])
-   limit=st.number_input("Maximum rows to process",1,min(200,int(len(df)),default_value=min(10,len(df)))
+   limit=st.number_input("Maximum rows to process",min_value=1,max_value=min(200,int(len(df))),value=min(10,len(df))
    if st.button("Run CSV batch",disabled=not batchformats):
     rows=[];progress=st.progress(0);status=st.empty()
     for ix,row in df.head(int(limit)).iterrows():

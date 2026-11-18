@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+results/
+ollama_models/
+data/documents.csv

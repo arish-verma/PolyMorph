@@ -1,5 +1,1 @@
-streamlit>=1.38
-pandas>=2.1
-requests>=2.31
-scikit-learn>=1.4
-numpy>=1.26
+streamlit>=1.38\npandas>=2.1\nrequests>=2.31\nscikit-learn>=1.4\nnumpy>=1.26\npython-docx>=1.1\nreportlab>=4.0\n

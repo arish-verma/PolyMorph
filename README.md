@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # PolyMorph 🧬
 
 **Multi-Format Content Transformation Pipeline** — a free, local-first AI Foundations coursework prototype.
@@ -24,17 +23,13 @@ Install Ollama from https://ollama.com/download and open it. In a terminal:
 
 ```bash
 ollama pull llama3.2:3b
-ollama run llama3.2:3b
 ```
-
-The `run` command can be exited after the model responds. Ollama should remain running in the background.
 
 ## 2. Run PolyMorph locally
 
 **Windows PowerShell:**
 
 ```powershell
-cd PolyMorph
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -44,7 +39,6 @@ streamlit run app.py
 **macOS/Linux:**
 
 ```bash
-cd PolyMorph
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -68,18 +62,18 @@ Prepare a CSV with columns `id,text`. Use a permitted dataset and keep source/li
 python scripts/run_batch.py --input data/documents.csv --output results --model llama3.2:3b --limit 200
 ```
 
-For optional verifier calls (costs more local compute/time):
+For optional verifier calls:
 
 ```bash
 python scripts/run_batch.py --input data/documents.csv --output results --model llama3.2:3b --limit 200 --verify
 ```
 
 The batch script writes:
-- `results/outputs.csv` — all generated outputs and deterministic checks
+- `results/outputs.csv` — generated outputs and deterministic checks
 - `results/baseline_summaries.csv` — TF-IDF extractive summaries
 - `results/metrics.json` — constraint-check aggregates
-- `results/human_rating_template_50.csv` — blank rating template, 50 documents × 4 formats
-- `results/outputs/` — per-document text outputs
+- `results/human_rating_template_50.csv` — rating template for 50 documents × 4 formats
+- `results/outputs/` — per-document outputs
 
 ## Dataset
 A tiny synthetic smoke-test dataset can be created:
@@ -88,21 +82,20 @@ A tiny synthetic smoke-test dataset can be created:
 python scripts/make_sample_dataset.py
 ```
 
-This sample is for testing only. It is **not** sufficient for the required 200-document experiment. Acquire CNN/DailyMail and/or open-license documents separately, check the specific version's licensing/terms, and create a CSV with `id,text` columns. Do not redistribute copyrighted dataset content without permission.
+This sample is for testing only, not sufficient for the required 200-document experiment. Acquire a permitted dataset, check its terms, and create a CSV with `id,text` columns. Do not redistribute copyrighted dataset content without permission.
 
 ## Metrics and limitations
-- Constraint check pass rate is the percentage of individual automated checks that passed. The batch script also reports output-level pass rate (all checks passed for an output).
-- The factuality verifier is an LLM-based aid. It is not a ground-truth detector and can miss or misclassify claims. Review the sample manually and clearly state your operational metric definition in the report.
+- Constraint check pass rate is the percentage of individual automated checks that passed. The batch script also reports output-level pass rate.
+- The factuality verifier is an LLM-based aid, not ground truth; review outputs manually.
 - The human rating template has blank cells. Fill these with real ratings; do not report fabricated results.
 - Baseline comparison is intended to compare executive-summary outputs against TF-IDF extractive summaries on the same source sample.
-- Slide-outline heading and bullet validation is deliberately simple and depends on the generated heading style. Check the output format.
+- The slide-outline validation is deliberately simple and should be checked manually.
 
 ## Free deployment
-For the first release, use local Ollama for generation. Hosted free Streamlit environments generally cannot access a model running on your PC. A free hosted version therefore requires either a compatible hosted free inference endpoint (subject to quota and availability) or a cloud-hosted model/container that fits free-tier resources. Do not put private documents into public hosted inference without consent. See `DEPLOYMENT.md` for options.
+Streamlit Community Cloud can host the UI, but it cannot access your PC's local Ollama server. A hosted version needs a compatible hosted inference endpoint or cloud model. Free quotas and policies can change. See `DEPLOYMENT.md`.
 
 ## Project structure
-
-```text
+```
 PolyMorph/
 ├── app.py
 ├── polymorph/core.py
@@ -113,8 +106,3 @@ PolyMorph/
 ├── requirements.txt
 └── README.md
 ```
-=======
-# PolyMorph
-Multi-format-Content-Pipeline
-An AI tool that takes one document and automatically turns it into multiple versions of that document for different purposes, while checking that the AI hasn't changed, fabricated, or distorted the facts.  Problem solved: people often have the same information but need to communicate it differently to different audiences.
->>>>>>> 05ffa4573ccaedab308b543dbaac4bbe4285609d

@@ -49,6 +49,7 @@ with st.sidebar:
  else:
   model=st.selectbox("Groq model",["openai/gpt-oss-120b","openai/gpt-oss-20b"],index=0)
   st.caption("Cloud inference uses your Groq API key and its free-tier limits.")
+  st.info("When Groq Cloud is selected, source documents and generated text are sent to Groq for processing. Do not submit confidential or sensitive documents.")
   generate_fn=lambda source,fmt,selected_model:groq_generate(source,fmt,selected_model,groq_api_key)
   generate_stream_fn=lambda source,fmt,selected_model:groq_generate_stream(source,fmt,selected_model,groq_api_key)
   verify_fn=lambda source,output,selected_model:groq_verify(source,output,selected_model,groq_api_key)

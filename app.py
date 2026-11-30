@@ -1,6 +1,13 @@
 import streamlit as st
-import pandas as pd, json, time, io, re
-from polymorph.core import FORMATS, ollama_generate, ollama_generate_stream, ollama_verify, deterministic_checks, extractive_summary, word_count
+import pandas as pd, json, time, io, re, os
+from polymorph.core import FORMATS, ollama_generate, ollama_generate_stream, ollama_verify, groq_generate, groq_generate_stream, groq_verify, deterministic_checks, extractive_summary, word_count
+
+def get_groq_api_key():
+ try:
+  secret_key=st.secrets.get("GROQ_API_KEY","")
+ except Exception:
+  secret_key=""
+ return secret_key or os.getenv("GROQ_API_KEY","")
 
 st.set_page_config(page_title="PolyMorph",page_icon="P",layout="wide")
 st.markdown("""<style>

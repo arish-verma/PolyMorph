@@ -52,6 +52,58 @@ def ollama_verify(source:str,output:str,model:str)->dict[str,Any]:
  r=requests.post(OLLAMA_URL,json={"model":model,"prompt":prompt,"stream":False,"format":"json","options":{"temperature":0,"num_ctx":8192}},timeout=240);r.raise_for_status()
  try:return json.loads(r.json().get("response","{}"))
  except Exception:return {"supported_claims":[],"unsupported_claims":[],"contradicted_claims":[],"explanation":"Verifier response could not be parsed."}
+
+GROQ_API_URL="https://api.groq.com/openai/v1/chat/completions"
+
+def _groq_request(messages:list[dict],model:str,api_key:str,stream:bool=False,json_mode:bool=False):
+ if not api_key or not api_key.strip():
+  raise RuntimeError("Groq API key is missing. Add GROQ_API_KEY to Streamlit secrets.")
+ headers={"Authorization":f"Bearer {api_key.strip()}","Content-Type":"application/json"}
+ payload={"model":model,"messages":messages,"stream":stream,"max_completion_tokens":2048}
+ if json_mode:payload["response_format"]={"type":"json_object"}
+ response=requests.post(GROQ_API_URL,headers=headers,json=payload,stream=stream,timeout=(20,240))
+ response.raise_for_status()
+ return response
+
+def groq_generate(source:str,fmt:str,model:str,api_key:str)->str:
+ spec=FORMATS[fmt]
+ prompt=PROMPT.format(format=fmt,words=spec["words"],structure=spec["structure"],tone=spec["tone"],source=source)
+ response=_groq_request([{"role":"user","content":prompt}],model,api_key)
+ content=response.json()["choices"][0]["message"].get("content") or ""
+ if not content.strip():raise RuntimeError("Groq returned an empty response.")
+ return content.strip()
+
+def groq_generate_stream(source:str,fmt:str,model:str,api_key:str):
+ spec=FORMATS[fmt]
+ prompt=PROMPT.format(format=fmt,words=spec["words"],structure=spec["structure"],tone=spec["tone"],source=source)
+ with _groq_request([{"role":"user","content":prompt}],model,api_key,stream=True) as response:
+  for line in response.iter_lines(decode_unicode=True):
+   if not line:continue
+   if isinstance(line,bytes):line=line.decode("utf-8",errors="replace")
+   line=line.strip()
+   if not line.startswith("data:"):continue
+   data=line[5:].strip()
+   if data=="[DONE]":break
+   try:event=json.loads(data)
+   except json.JSONDecodeError:continue
+   choices=event.get("choices",[])
+   if not choices:continue
+   delta=choices[0].get("delta",{})
+   chunk=delta.get("content")
+   if isinstance(chunk,str) and chunk:yield chunk
+
+def groq_verify(source:str,output:str,model:str,api_key:str)->dict[str,Any]:
+ prompt=("Compare output facts to the source; list potentially unsupported and contradicted claims conservatively. "
+         "Return a JSON object with supported_claims, unsupported_claims, contradicted_claims, and explanation. "
+         "Do not treat reasonable paraphrases as unsupported.\nSOURCE:\n"+source+"\nOUTPUT:\n"+output)
+ response=_groq_request([{"role":"user","content":prompt}],model,api_key,json_mode=True)
+ content=response.json()["choices"][0]["message"].get("content") or "{}"
+ try:
+  parsed=json.loads(content)
+  return parsed if isinstance(parsed,dict) else {"supported_claims":[],"unsupported_claims":[],"contradicted_claims":[],"explanation":"Verifier returned an unexpected JSON value."}
+ except (json.JSONDecodeError,TypeError):
+  return {"supported_claims":[],"unsupported_claims":[],"contradicted_claims":[],"explanation":"Verifier response could not be parsed."}
+
 def deterministic_checks(text:str,fmt:str)->list[dict]:
  checks=[];wc=word_count(text);spec=FORMATS[fmt]
  if fmt in ("Executive Summary","Briefing Note","Email Draft"):

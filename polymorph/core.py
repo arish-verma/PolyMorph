@@ -79,6 +79,7 @@ def groq_generate_stream(source:str,fmt:str,model:str,api_key:str):
  with _groq_request([{"role":"user","content":prompt}],model,api_key,stream=True) as response:
   for line in response.iter_lines(decode_unicode=True):
    if not line:continue
+   if isinstance(line,bytes):line=line.decode("utf-8",errors="replace")
    line=line.strip()
    if not line.startswith("data:"):continue
    data=line[5:].strip()

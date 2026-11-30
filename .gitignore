@@ -5,4 +5,4 @@ __pycache__/
 results/
 ollama_models/
 data/documents.csv
-.streamlit/secrets.toml\n
+.streamlit/secrets.toml

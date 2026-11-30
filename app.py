@@ -26,15 +26,32 @@ div[data-testid="stProgress"] div{background:#c9a45c}
 .hero-sub{color:#a9a6a1;margin-top:10px;font-size:15px}
 .output-card{background:#151518;border:1px solid #323238;border-radius:16px;padding:18px}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="hero"><div class="eyebrow">DOCUMENT INTELLIGENCE • LOCAL AI</div><div class="hero-title">PolyMorph</div><div class="hero-sub">Transform once. Communicate in every format. Grounded in your source.</div></div>',unsafe_allow_html=True)
+st.markdown('<div class="hero"><div class="eyebrow">DOCUMENT INTELLIGENCE • LOCAL + CLOUD AI</div><div class="hero-title">PolyMorph</div><div class="hero-sub">Transform once. Communicate in every format. Grounded in your source.</div></div>',unsafe_allow_html=True)
 with st.sidebar:
  st.markdown("### POLYMORPH")
- st.caption("Local-first transformation studio")
- model=st.selectbox("Model",["llama3.2:1b","llama3.2:3b","llama3.1:8b"],index=0)
- st.caption("Make sure the selected model is installed in Ollama.")
+ st.caption("Local + cloud transformation studio")
+ provider=st.radio("AI provider",["Ollama (local)","Groq Cloud"],index=0)
+ groq_api_key=get_groq_api_key()
+ if provider=="Ollama (local)":
+  model=st.selectbox("Ollama model",["llama3.2:1b","llama3.2:3b","llama3.1:8b"],index=0)
+  st.caption("Make sure this model is installed and Ollama is running on your computer.")
+  generate_fn=ollama_generate
+  generate_stream_fn=ollama_generate_stream
+  verify_fn=ollama_verify
+  provider_ready=True
+ else:
+  model=st.selectbox("Groq model",["openai/gpt-oss-120b","openai/gpt-oss-20b"],index=0)
+  st.caption("Cloud inference uses your Groq API key and its free-tier limits.")
+  generate_fn=lambda source,fmt,selected_model:groq_generate(source,fmt,selected_model,groq_api_key)
+  generate_stream_fn=lambda source,fmt,selected_model:groq_generate_stream(source,fmt,selected_model,groq_api_key)
+  verify_fn=lambda source,output,selected_model:groq_verify(source,output,selected_model,groq_api_key)
+  provider_ready=bool(groq_api_key)
+  if not provider_ready:
+   st.warning("Add GROQ_API_KEY in Streamlit Secrets to enable Groq Cloud.")
  st.markdown("---")
  st.caption("Source → generation → constraint checks → export")
- st.caption("No paid API. Your inference runs locally.")
+ st.caption("Local Ollama and Groq Cloud are both supported.")
+
 pages=st.tabs(["✦ Studio","CSV Batch","Evaluation","Project"])
 with pages[0]:
  left,right=st.columns([1.08,.92],gap="large")
@@ -47,7 +64,7 @@ with pages[0]:
    st.caption(f"Loaded {upload.name} · {word_count(source)} words")
   formats=st.multiselect("Output formats",list(FORMATS.keys()),default=list(FORMATS.keys()))
   verify=st.checkbox("Run AI-assisted source consistency review (slower)",False)
-  generate=st.button("✦ Transform document",type="primary",use_container_width=True,disabled=not source.strip() or not formats)
+  generate=st.button("✦ Transform document",type="primary",use_container_width=True,disabled=not source.strip() or not formats or not provider_ready)
  with right:
   st.markdown("### Output specifications")
   for fmt in formats:
@@ -61,18 +78,18 @@ with pages[0]:
    for i,fmt in enumerate(formats):
     status.markdown(f"**Generating {fmt}** · {i+1}/{len(formats)}")
     placeholder=st.empty();chunks=[]
-    for chunk in ollama_generate_stream(source,fmt,model):
+    for chunk in generate_stream_fn(source,fmt,model):
      chunks.append(chunk);placeholder.markdown("".join(chunks))
     output="".join(chunks).strip()
     checks=deterministic_checks(output,fmt)
-    factual=ollama_verify(source,output,model) if verify else None
+    factual=verify_fn(source,output,model) if verify else None
     all_results.append({"format":fmt,"output":output,"checks":checks,"factual":factual,"source":source,"seconds":round(time.time()-start,1)})
     prog.progress((i+1)/len(formats))
    st.session_state["results"]=all_results
    st.session_state["last_source"]=source
    status.success(f"All outputs generated · {time.time()-start:.1f} sec")
   except Exception as e:
-   status.error("Generation failed. Confirm Ollama is running and the model is installed.")
+   status.error("Generation failed. Check your selected provider, API key, model availability, and provider usage limits.")
    st.exception(e)
  if st.session_state.get("results"):
   results=st.session_state.results
@@ -156,7 +173,7 @@ with pages[1]:
      textsrc=str(row[textcol])
      for fmt in batchformats:
       status.write(f"{docid}: {fmt}")
-      out=ollama_generate(textsrc,fmt,model);checks=deterministic_checks(out,fmt)
+      out=generate_fn(textsrc,fmt,model);checks=deterministic_checks(out,fmt)
       rows.append({"id":docid,"format":fmt,"source":textsrc,"output":out,"word_count":word_count(out),"checks":json.dumps(checks),"pass":all(c["passed"] for c in checks)})
      progress.progress((ix+1)/min(int(limit),len(df)))
     res=pd.DataFrame(rows);st.dataframe(res,use_container_width=True)
